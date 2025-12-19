@@ -119,11 +119,34 @@ if uploaded_file and api_key:
                 # 步驟 D: 開始分析
                 status_text.text("步驟 4/4: AI 正在歸納重點與考點...")
                 
-                # 指定使用 gemini-2.0-flash
-                model = genai.GenerativeModel("gemini-2.0-flash")
+                # 定義模型優先順序
+                models_to_try = [
+                    "gemini-2.5-flash",       # No.1 主力：最新、最快、額度最高
+                    "gemini-2.0-flash",       # No.2 備援：穩定可靠
+                    "gemini-flash-latest",    # No.3 保底
+                    "gemini-2.5-pro"          # No.4 最後手段
+                ]
                 
-                response = model.generate_content([myfile, HARDCODED_PROMPT])
+                response = None
+                used_model_name = ""
+
+                for model_name in models_to_try:
+                    try:
+                        status_text.text(f"步驟 4/4: 嘗試使用模型 {model_name} 進行分析...")
+                        model = genai.GenerativeModel(model_name)
+                        response = model.generate_content([myfile, HARDCODED_PROMPT])
+                        used_model_name = model_name
+                        break # 成功則跳出迴圈
+                    except Exception as e:
+                        print(f"模型 {model_name} 失敗: {e}")
+                        continue # 失敗則嘗試下一個
+
+                if not response:
+                    st.error("所有模型皆嘗試失敗，請稍後再試或檢查 API Key 權限。")
+                    st.stop()
+                
                 result_text = response.text
+                st.success(f"成功使用模型: {used_model_name}")
                 
                 progress_bar.progress(100, text="筆記生成完成！")
                 status_text.text("✅ 完成！")
